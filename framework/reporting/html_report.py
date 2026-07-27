@@ -13,8 +13,8 @@ import html
 import os
 import re
 from collections import defaultdict
-from pathlib import Path
 
+import pytest
 import pytest_html
 
 from framework.reporting import bdd_dashboard
