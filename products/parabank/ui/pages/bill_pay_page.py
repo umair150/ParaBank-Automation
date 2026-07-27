@@ -1,8 +1,8 @@
-from pages.base_page import BasePage
-from utils.reporter import log_step
+from framework.reporting.reporter import log_step
+from products.parabank.ui.pages.parabank_base_page import ParaBankBasePage
 
 
-class BillPayPage(BasePage):
+class BillPayPage(ParaBankBasePage):
     """Bill Payment Service page (billpay.htm).
 
     Fields are addressed by `name` attribute, not `id` — confirmed

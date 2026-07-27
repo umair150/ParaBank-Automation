@@ -8,7 +8,7 @@ Update Contact Info) — no identity details are ever hardcoded.
 
 from pytest_bdd import scenario, given, when, then
 
-from utils.data_loader import load_users
+from products.parabank.ui.data_loader import load_users
 
 
 @scenario("forgot_login_info.feature", "Recover login info with details that do not match any customer")

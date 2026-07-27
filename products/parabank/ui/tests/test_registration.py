@@ -2,7 +2,7 @@ import time
 
 import pytest
 
-from utils.helpers import random_username
+from framework.utils.helpers import random_username
 
 
 @pytest.mark.smoke

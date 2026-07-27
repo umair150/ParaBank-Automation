@@ -8,7 +8,7 @@ Fund Transfer — the user has multiple accounts by this point.
 import pytest
 from pytest_bdd import scenario, when, then, parsers
 
-from utils.data_loader import load_config
+from products.parabank.ui.data_loader import load_config
 
 
 @scenario("bill_pay.feature", "Pay a bill with all valid payee details")

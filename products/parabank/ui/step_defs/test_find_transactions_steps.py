@@ -13,7 +13,7 @@ import datetime
 import pytest
 from pytest_bdd import scenario, given, when, then, parsers
 
-from utils.retry import retry_once
+from framework.utils.retry import retry_once
 
 
 def _open_find_transactions(find_transactions_page):

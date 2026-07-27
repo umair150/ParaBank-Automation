@@ -1,8 +1,8 @@
-from pages.base_page import BasePage
-from utils.reporter import log_step
+from framework.reporting.reporter import log_step
+from products.parabank.ui.pages.parabank_base_page import ParaBankBasePage
 
 
-class RegisterPage(BasePage):
+class RegisterPage(ParaBankBasePage):
     """Registration page (register.htm).
 
     ParaBank's real field IDs use dotted names (e.g. 'customer.firstName'),

@@ -6,7 +6,7 @@ new RequestLoanPage page object.
 
 from pytest_bdd import scenario, when, then
 
-from utils.data_loader import load_config
+from products.parabank.ui.data_loader import load_config
 
 
 @scenario("request_loan.feature", "Apply for a loan with valid details")

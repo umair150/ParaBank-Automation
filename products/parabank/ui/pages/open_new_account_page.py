@@ -1,8 +1,8 @@
-from pages.base_page import BasePage
-from utils.reporter import log_step
+from framework.reporting.reporter import log_step
+from products.parabank.ui.pages.parabank_base_page import ParaBankBasePage
 
 
-class OpenNewAccountPage(BasePage):
+class OpenNewAccountPage(ParaBankBasePage):
     """Open New Account page (openaccount.htm).
 
     NOTE: selectors below are confirmed against a real Playwright

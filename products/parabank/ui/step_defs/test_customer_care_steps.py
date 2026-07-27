@@ -8,7 +8,7 @@ regression flow; the shared browser/context/page fixtures tear down
 
 from pytest_bdd import scenario, given, when, then
 
-from utils.data_loader import load_config
+from products.parabank.ui.data_loader import load_config
 
 
 @scenario("customer_care.feature", "Submit a Customer Care inquiry with valid details")

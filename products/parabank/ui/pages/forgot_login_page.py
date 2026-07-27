@@ -1,8 +1,8 @@
-from pages.base_page import BasePage
-from utils.reporter import log_step
+from framework.reporting.reporter import log_step
+from products.parabank.ui.pages.parabank_base_page import ParaBankBasePage
 
 
-class ForgotLoginPage(BasePage):
+class ForgotLoginPage(ParaBankBasePage):
     """Customer Lookup / Forgot Login Info page (lookup.htm).
 
     Selectors confirmed against the live rendered markup. A successful

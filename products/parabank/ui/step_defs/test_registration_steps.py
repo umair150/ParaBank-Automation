@@ -11,8 +11,8 @@ import time
 
 from pytest_bdd import scenario, given, when, then
 
-from utils.data_loader import load_users
-from utils.helpers import random_username
+from framework.utils.helpers import random_username
+from products.parabank.ui.data_loader import load_users
 
 
 @scenario("registration.feature", "Register with all valid details")

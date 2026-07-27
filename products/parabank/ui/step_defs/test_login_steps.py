@@ -12,7 +12,7 @@ import pytest
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from pytest_bdd import scenario, given, when, then
 
-from utils.data_loader import load_login_cases
+from products.parabank.ui.data_loader import load_login_cases
 
 
 @pytest.fixture(autouse=True)

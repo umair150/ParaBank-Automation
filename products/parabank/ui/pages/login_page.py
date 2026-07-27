@@ -1,8 +1,8 @@
-from pages.base_page import BasePage
-from utils.reporter import log_step
+from framework.reporting.reporter import log_step
+from products.parabank.ui.pages.parabank_base_page import ParaBankBasePage
 
 
-class LoginPage(BasePage):
+class LoginPage(ParaBankBasePage):
     """Home page (index.htm) — contains the username/password login form."""
 
     def __init__(self, page):

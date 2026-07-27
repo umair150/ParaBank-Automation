@@ -1,6 +1,6 @@
 import pytest
 
-from utils.retry import retry_once
+from framework.utils.retry import retry_once
 
 
 @pytest.mark.smoke

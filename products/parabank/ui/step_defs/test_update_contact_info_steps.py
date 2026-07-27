@@ -10,7 +10,7 @@ original registration address.
 
 from pytest_bdd import scenario, when, then
 
-from utils.data_loader import load_config
+from products.parabank.ui.data_loader import load_config
 
 
 @scenario("update_contact_info.feature", "Update contact info with valid details")

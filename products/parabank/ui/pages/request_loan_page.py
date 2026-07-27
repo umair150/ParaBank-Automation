@@ -1,8 +1,8 @@
-from pages.base_page import BasePage
-from utils.reporter import log_step
+from framework.reporting.reporter import log_step
+from products.parabank.ui.pages.parabank_base_page import ParaBankBasePage
 
 
-class RequestLoanPage(BasePage):
+class RequestLoanPage(ParaBankBasePage):
     """Loan Request page (requestloan.htm).
 
     Selectors confirmed against the live rendered markup and inline

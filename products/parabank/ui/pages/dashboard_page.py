@@ -1,8 +1,8 @@
-from pages.base_page import BasePage
-from utils.reporter import log_step
+from framework.reporting.reporter import log_step
+from products.parabank.ui.pages.parabank_base_page import ParaBankBasePage
 
 
-class DashboardPage(BasePage):
+class DashboardPage(ParaBankBasePage):
     """Accounts Overview page (overview.htm) — landing page after a
     successful login or registration."""
 
