@@ -1,0 +1,23 @@
+{
+  "default_password": "Test@1234",
+  "registration": {
+    "valid_profile": {
+      "first_name": "Umair",
+      "last_name": "Khan",
+      "address": "123 Test Street",
+      "city": "Lahore",
+      "state": "Punjab",
+      "zip_code": "54000",
+      "phone": "03001234567"
+    },
+    "blank_first_name": {
+      "last_name": "Khan",
+      "address": "123 Test Street",
+      "city": "Lahore",
+      "state": "Punjab",
+      "zip_code": "54000",
+      "phone": "03001234567",
+      "ssn": "111223333"
+    }
+  }
+}

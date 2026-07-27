@@ -1,0 +1,73 @@
+# Test data for the BDD regression suite (features/ + step_defs/).
+# Registration/login identity data lives in users.json instead — this
+# file holds the per-module inputs for every other scenario.
+
+open_new_account:
+  checking:
+    account_type: CHECKING
+  savings:
+    account_type: SAVINGS
+
+fund_transfer:
+  valid:
+    amount: "50"
+  bug_cases:
+    - iteration: DV_1
+      amount: "999999"
+      description: "amount exceeding available balance"
+    - iteration: DV_2
+      amount: "-50"
+      description: "negative amount"
+
+bill_pay:
+  valid:
+    name: "Electric Co"
+    amount: "50"
+  blank_payee:
+    name: ""
+  mismatched_accounts:
+    account_number: "12345"
+    verify_account: "54321"
+  bug_cases:
+    - iteration: DV_1
+      amount: "999999"
+      description: "amount exceeding available balance"
+    - iteration: DV_2
+      amount: "-20"
+      description: "negative amount"
+    - iteration: DV_3
+      amount: "0"
+      description: "zero amount"
+  non_numeric_account:
+    account_number: "abc"
+    verify_account: "abc"
+  non_numeric_zip_phone:
+    zip_code: "ABCDE"
+    phone: "call-me-maybe"
+  xss_payee:
+    name: "<script>alert(1)</script>"
+  activity_check:
+    name: "Acme Corp"
+    amount: "42"
+
+find_transactions:
+  no_match_amount: "54321"
+  nonexistent_id: "999999999"
+  malformed_date: "not-a-date"
+
+update_contact_info:
+  valid:
+    address: "456 Updated Avenue"
+    city: "Karachi"
+    state: "Sindh"
+    zip_code: "74200"
+    phone: "03111234567"
+
+request_loan:
+  amount: "5000"
+  down_payment: "1000"
+
+customer_care:
+  email: "qa.automation@example.com"
+  phone: "03001234567"
+  message: "This is an automated Customer Care inquiry submitted as part of the ParaBank regression suite."
