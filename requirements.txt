@@ -1,4 +1,4 @@
-anyio==4.14.2
+anyio==4.12.1
 attrs==26.1.0
 browser-use==0.13.7
 certifi==2026.6.17
@@ -17,7 +17,7 @@ packaging==26.2
 playwright==1.61.0
 pluggy==1.6.0
 pyee==13.0.1
-Pygments==2.2.0
+Pygments==2.20.0
 pytest==9.1.1
 pytest-asyncio==1.4.0
 pytest-base-url==2.1.0
@@ -31,5 +31,5 @@ PyYAML==6.0.2
 referencing==0.37.0
 rpds-py==2026.6.3
 text-unidecode==1.3
-typing_extensions==4.16.0
+typing_extensions==4.15.0
 urllib3==2.7.0
