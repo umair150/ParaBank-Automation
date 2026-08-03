@@ -21,22 +21,22 @@ class DashboardPage(ParaBankBasePage):
         self.logout_link = page.get_by_role("link", name="Log Out")
         self.accounts_overview_link = page.get_by_role("link", name="Accounts Overview")
 
-    def open(self):
-        self.goto("/overview.htm")
+    async def open(self):
+        await self.goto("/overview.htm")
         return self
 
-    def is_loaded(self) -> bool:
+    async def is_loaded(self) -> bool:
         # The Log Out link only appears when genuinely authenticated,
         # and its text/presence doesn't change between the
         # post-registration and post-login flows — unlike the heading.
         log_step("Verify Accounts Overview loaded (Log Out link visible)")
-        self.logout_link.wait_for(state="visible")
-        return self.is_visible(self.logout_link)
+        await self.logout_link.wait_for(state="visible")
+        return await self.is_visible(self.logout_link)
 
-    def get_heading_text(self) -> str:
-        return self.get_text(self.page_heading)
+    async def get_heading_text(self) -> str:
+        return await self.get_text(self.page_heading)
 
-    def get_account_numbers(self) -> list:
+    async def get_account_numbers(self) -> list:
         # Confirmed via a live Playwright codegen recording: a real
         # user flow explicitly (re)visits Accounts Overview after
         # registration/account-opening rather than trusting whatever
@@ -45,11 +45,11 @@ class DashboardPage(ParaBankBasePage):
         # guarantee than the implicit wait a click-triggered
         # navigation gives us — this avoids the race that was causing
         # #accountTable's rows to sometimes not be there yet.
-        self.open()
+        await self.open()
         attempts = 3
         for attempt in range(1, attempts + 1):
             try:
-                self.account_table.locator("a").first.wait_for(state="visible", timeout=10000)
+                await self.account_table.locator("a").first.wait_for(state="visible", timeout=10000)
                 break
             except Exception:
                 if attempt == attempts:
@@ -57,10 +57,10 @@ class DashboardPage(ParaBankBasePage):
                 # The shared public demo instance is occasionally just
                 # slow, not broken — a fresh reload gives it another
                 # chance before we fail the test.
-                self.open()
+                await self.open()
         log_step("Read account numbers from Accounts Overview")
-        return self.account_table.locator("a").all_inner_texts()
+        return await self.account_table.locator("a").all_inner_texts()
 
-    def logout(self):
+    async def logout(self):
         log_step("Click Log Out")
-        self.click(self.logout_link)
+        await self.click(self.logout_link)

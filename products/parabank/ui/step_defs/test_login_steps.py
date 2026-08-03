@@ -9,14 +9,16 @@ end up logged in for the rest of the regression flow.
 """
 
 import pytest
-from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+import pytest_asyncio
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from pytest_bdd import scenario, given, when, then
 
+from framework.utils.sync_bridge import async_step
 from products.parabank.ui.data_loader import load_login_cases
 
 
-@pytest.fixture(autouse=True)
-def _ensure_anonymous_after_incorrect_password_test(request, dashboard_page, login_page):
+@pytest_asyncio.fixture(autouse=True)
+async def _ensure_anonymous_after_incorrect_password_test(request, dashboard_page, login_page):
     """TC-026 is xfail because the wrong-password login actually succeeds
     (that's the bug) — its own 'Then the login is rejected' step fails
     and stops the scenario right there, so a trailing Gherkin step would
@@ -27,9 +29,9 @@ def _ensure_anonymous_after_incorrect_password_test(request, dashboard_page, log
     """
     yield
     if request.node.name == "test_login_with_incorrect_password":
-        if dashboard_page.is_visible(dashboard_page.logout_link):
-            dashboard_page.logout()
-            login_page.username_input.wait_for(state="visible")
+        if await dashboard_page.is_visible(dashboard_page.logout_link):
+            await dashboard_page.logout()
+            await login_page.username_input.wait_for(state="visible")
 
 
 @pytest.mark.xfail(
@@ -50,44 +52,51 @@ def test_login_with_valid_credentials():
 
 
 @given("the user is on the Login page")
-def open_login_page(login_page):
-    login_page.open()
+@async_step
+async def open_login_page(login_page):
+    await login_page.open()
 
 
 @when("the user logs in with the registered username and an incorrect password")
-def login_with_wrong_password(login_page, bdd_context):
+@async_step
+async def login_with_wrong_password(login_page, bdd_context):
     wrong_password = load_login_cases()[0]["password"]
-    login_page.login(bdd_context["username"], wrong_password)
+    await login_page.login(bdd_context["username"], wrong_password)
 
 
 @when("the user logs in with the stored username and password from Registration")
-def login_with_valid_credentials(login_page, bdd_context):
-    login_page.login(bdd_context["username"], bdd_context["password"])
+@async_step
+async def login_with_valid_credentials(login_page, bdd_context):
+    await login_page.login(bdd_context["username"], bdd_context["password"])
 
 
 @then("the login is rejected")
-def assert_login_rejected(login_page):
+@async_step
+async def assert_login_rejected(login_page):
     assert "overview.htm" not in login_page.current_url, (
         "Login should be rejected with a wrong password"
     )
 
 
 @then("an error message is displayed")
-def assert_login_error_shown(login_page):
-    assert login_page.get_error_message() != "", (
+@async_step
+async def assert_login_error_shown(login_page):
+    assert await login_page.get_error_message() != "", (
         "Expected an error message to be shown for invalid credentials"
     )
 
 
 @then("the user logs out in case the known login bug authenticated the session anyway")
-def logout_if_bug_authenticated_session(dashboard_page, login_page):
-    if dashboard_page.is_visible(dashboard_page.logout_link):
-        dashboard_page.logout()
-        login_page.username_input.wait_for(state="visible")
+@async_step
+async def logout_if_bug_authenticated_session(dashboard_page, login_page):
+    if await dashboard_page.is_visible(dashboard_page.logout_link):
+        await dashboard_page.logout()
+        await login_page.username_input.wait_for(state="visible")
 
 
 @then("the user is redirected to Accounts Overview")
-def assert_login_success(login_page, dashboard_page, bdd_context):
+@async_step
+async def assert_login_success(login_page, dashboard_page, bdd_context):
     """Retries the whole login submission once on a Playwright timeout:
     the shared public demo backend occasionally rejects a login
     attempted immediately after registration ("could not be verified")
@@ -96,17 +105,18 @@ def assert_login_success(login_page, dashboard_page, bdd_context):
     DashboardPage.get_account_numbers().
     """
     try:
-        assert dashboard_page.is_loaded(), (
+        assert await dashboard_page.is_loaded(), (
             "Expected to land on Accounts Overview after a valid login"
         )
     except PlaywrightTimeoutError:
-        login_page.open()
-        login_page.login(bdd_context["username"], bdd_context["password"])
-        assert dashboard_page.is_loaded(), (
+        await login_page.open()
+        await login_page.login(bdd_context["username"], bdd_context["password"])
+        assert await dashboard_page.is_loaded(), (
             "Expected to land on Accounts Overview after a valid login"
         )
 
 
 @then("the session stays logged in for the remaining regression scenarios")
-def assert_session_stays_logged_in(dashboard_page):
-    assert dashboard_page.is_visible(dashboard_page.logout_link)
+@async_step
+async def assert_session_stays_logged_in(dashboard_page):
+    assert await dashboard_page.is_visible(dashboard_page.logout_link)

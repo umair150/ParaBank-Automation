@@ -8,7 +8,7 @@ from framework.utils.helpers import random_username
 @pytest.mark.smoke
 @pytest.mark.sanity
 @pytest.mark.regression
-def test_register_with_valid_details(page, register_page, dashboard_page):
+async def test_register_with_valid_details(page, register_page, dashboard_page):
     """TC-001: Register with all valid details (happy path).
 
     Expected: Account is created, 'Welcome <name>' is shown, user is
@@ -16,8 +16,8 @@ def test_register_with_valid_details(page, register_page, dashboard_page):
     """
     suffix = str(int(time.time()))
 
-    register_page.open()
-    register_page.register({
+    await register_page.open()
+    await register_page.register({
         "first_name": "Umair",
         "last_name": "Khan",
         "address": "123 Test Street",
@@ -31,21 +31,21 @@ def test_register_with_valid_details(page, register_page, dashboard_page):
         "confirm_password": "Test@1234",
     })
 
-    assert dashboard_page.is_loaded(), (
+    assert await dashboard_page.is_loaded(), (
         "Expected to land on Accounts Overview after successful registration"
     )
-    assert "Welcome" in dashboard_page.get_heading_text()
+    assert "Welcome" in await dashboard_page.get_heading_text()
 
 
 @pytest.mark.regression
-def test_register_with_blank_first_name(page, register_page):
+async def test_register_with_blank_first_name(page, register_page):
     """TC-002: Register with blank First Name.
 
     Expected: Form re-displays with a required-field validation error;
     account is NOT created.
     """
-    register_page.open()
-    register_page.register({
+    await register_page.open()
+    await register_page.register({
         # first_name intentionally omitted
         "last_name": "Khan",
         "address": "123 Test Street",

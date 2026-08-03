@@ -8,6 +8,7 @@ Fund Transfer — the user has multiple accounts by this point.
 import pytest
 from pytest_bdd import scenario, when, then, parsers
 
+from framework.utils.sync_bridge import async_step
 from products.parabank.ui.data_loader import load_config
 
 
@@ -61,22 +62,25 @@ def test_bill_payment_reflected_in_account_activity():
 
 
 @when(parsers.parse('the user pays a bill to "{name}" for "{amount}" from their Checking account'))
-def pay_bill(bill_pay_page, bdd_context, name, amount):
-    bill_pay_page.open()
-    bill_pay_page.pay_bill(name=name, amount=amount, from_account_id=bdd_context["checking_account_id"])
+@async_step
+async def pay_bill(bill_pay_page, bdd_context, name, amount):
+    await bill_pay_page.open()
+    await bill_pay_page.pay_bill(name=name, amount=amount, from_account_id=bdd_context["checking_account_id"])
 
 
 @when("the user attempts to pay a bill with a blank Payee Name")
-def pay_bill_blank_name(bill_pay_page, bdd_context):
-    bill_pay_page.open()
-    bill_pay_page.pay_bill(name="", from_account_id=bdd_context["checking_account_id"])
+@async_step
+async def pay_bill_blank_name(bill_pay_page, bdd_context):
+    await bill_pay_page.open()
+    await bill_pay_page.pay_bill(name="", from_account_id=bdd_context["checking_account_id"])
 
 
 @when("the user attempts to pay a bill with mismatched Account Number and Confirm Account Number")
-def pay_bill_mismatched_accounts(bill_pay_page, bdd_context):
+@async_step
+async def pay_bill_mismatched_accounts(bill_pay_page, bdd_context):
     config = load_config()["bill_pay"]["mismatched_accounts"]
-    bill_pay_page.open()
-    bill_pay_page.pay_bill(
+    await bill_pay_page.open()
+    await bill_pay_page.pay_bill(
         account_number=config["account_number"],
         verify_account=config["verify_account"],
         from_account_id=bdd_context["checking_account_id"],
@@ -84,10 +88,11 @@ def pay_bill_mismatched_accounts(bill_pay_page, bdd_context):
 
 
 @when("the user attempts to pay a bill with a non-numeric Account Number")
-def pay_bill_non_numeric_account(bill_pay_page, bdd_context):
+@async_step
+async def pay_bill_non_numeric_account(bill_pay_page, bdd_context):
     config = load_config()["bill_pay"]["non_numeric_account"]
-    bill_pay_page.open()
-    bill_pay_page.pay_bill(
+    await bill_pay_page.open()
+    await bill_pay_page.pay_bill(
         account_number=config["account_number"],
         verify_account=config["verify_account"],
         from_account_id=bdd_context["checking_account_id"],
@@ -95,10 +100,11 @@ def pay_bill_non_numeric_account(bill_pay_page, bdd_context):
 
 
 @when("the user pays a bill with a non-numeric Zip Code and Phone Number")
-def pay_bill_non_numeric_zip_phone(bill_pay_page, bdd_context):
+@async_step
+async def pay_bill_non_numeric_zip_phone(bill_pay_page, bdd_context):
     config = load_config()["bill_pay"]["non_numeric_zip_phone"]
-    bill_pay_page.open()
-    bill_pay_page.pay_bill(
+    await bill_pay_page.open()
+    await bill_pay_page.pay_bill(
         zip_code=config["zip_code"],
         phone=config["phone"],
         from_account_id=bdd_context["checking_account_id"],
@@ -106,17 +112,19 @@ def pay_bill_non_numeric_zip_phone(bill_pay_page, bdd_context):
 
 
 @when("the user attempts to pay a bill with an XSS payload in the Payee Name")
-def pay_bill_xss(bill_pay_page, bdd_context):
+@async_step
+async def pay_bill_xss(bill_pay_page, bdd_context):
     config = load_config()["bill_pay"]["xss_payee"]
-    bill_pay_page.open()
-    bill_pay_page.pay_bill(name=config["name"], from_account_id=bdd_context["checking_account_id"])
+    await bill_pay_page.open()
+    await bill_pay_page.pay_bill(name=config["name"], from_account_id=bdd_context["checking_account_id"])
 
 
 @when(
     parsers.parse('the user searches Find Transactions on their Checking account for amount "{amount}"'),
     target_fixture="found_transactions",
 )
-def search_transactions_by_amount(find_transactions_page, bdd_context, amount):
+@async_step
+async def search_transactions_by_amount(find_transactions_page, bdd_context, amount):
     # Searching immediately after a payment can hit the read-after-write
     # phantom-'undefined'-row quirk FindTransactionsPage.
     # get_transactions_after() already documents and retries for — but
@@ -126,69 +134,79 @@ def search_transactions_by_amount(find_transactions_page, bdd_context, amount):
     # Re-opening the page fresh before each attempt (still only calling
     # FindTransactionsPage's own existing public methods) works around
     # that without touching the page object itself.
+    transactions = []
     for _ in range(4):
-        find_transactions_page.open()
-        find_transactions_page.amount_input.wait_for(state="visible", timeout=15000)
-        find_transactions_page.select_account(bdd_context["checking_account_id"])
-        find_transactions_page.find_by_amount(amount)
-        find_transactions_page.wait_for_response()
-        transactions = find_transactions_page.get_transactions()
+        await find_transactions_page.open()
+        await find_transactions_page.amount_input.wait_for(state="visible", timeout=15000)
+        await find_transactions_page.select_account(bdd_context["checking_account_id"])
+        await find_transactions_page.find_by_amount(amount)
+        await find_transactions_page.wait_for_response()
+        transactions = await find_transactions_page.get_transactions()
         if not any(t["id"] == "undefined" for t in transactions):
             return transactions
     return transactions
 
 
 @then("the bill payment completes successfully")
-def assert_bill_payment_complete(bill_pay_page):
-    assert bill_pay_page.is_payment_complete(), (
+@async_step
+async def assert_bill_payment_complete(bill_pay_page):
+    assert await bill_pay_page.is_payment_complete(), (
         "Expected a 'Bill Payment Complete' confirmation for a valid payment"
     )
 
 
 @then("the payment confirmation shows the payee and amount")
-def assert_payment_confirmation_details(bill_pay_page):
+@async_step
+async def assert_payment_confirmation_details(bill_pay_page):
     config = load_config()["bill_pay"]["valid"]
-    result_text = bill_pay_page.get_result_text()
+    result_text = await bill_pay_page.get_result_text()
     assert config["name"] in result_text
     assert f"${float(config['amount']):.2f}" in result_text
 
 
 @then('a "Payee name is required." validation error is shown')
-def assert_payee_name_required_error(bill_pay_page):
-    assert bill_pay_page.is_visible(bill_pay_page.name_error)
+@async_step
+async def assert_payee_name_required_error(bill_pay_page):
+    assert await bill_pay_page.is_visible(bill_pay_page.name_error)
 
 
 @then("an account-number-mismatch validation error is shown")
-def assert_account_mismatch_error(bill_pay_page):
-    assert bill_pay_page.is_visible(bill_pay_page.verify_account_mismatch_error)
+@async_step
+async def assert_account_mismatch_error(bill_pay_page):
+    assert await bill_pay_page.is_visible(bill_pay_page.verify_account_mismatch_error)
 
 
 @then("an account-number-invalid validation error is shown")
-def assert_account_invalid_error(bill_pay_page):
-    assert bill_pay_page.is_visible(bill_pay_page.account_invalid_error)
+@async_step
+async def assert_account_invalid_error(bill_pay_page):
+    assert await bill_pay_page.is_visible(bill_pay_page.account_invalid_error)
 
 
 @then("the bill payment does not complete")
-def assert_bill_payment_not_complete(bill_pay_page):
-    assert not bill_pay_page.is_payment_complete(timeout=2000)
+@async_step
+async def assert_bill_payment_not_complete(bill_pay_page):
+    assert not await bill_pay_page.is_payment_complete(timeout=2000)
 
 
 @then("the bill payment should be rejected")
-def assert_bill_payment_rejected(bill_pay_page):
-    assert not bill_pay_page.is_payment_complete(), (
+@async_step
+async def assert_bill_payment_rejected(bill_pay_page):
+    assert not await bill_pay_page.is_payment_complete(), (
         "A payment with an invalid amount should be rejected, not completed"
     )
 
 
 @then("the payload is blocked with a generic error banner")
-def assert_error_banner_shown(bill_pay_page):
-    assert bill_pay_page.is_error_shown(), (
+@async_step
+async def assert_error_banner_shown(bill_pay_page):
+    assert await bill_pay_page.is_error_shown(), (
         "Expected the payload to be blocked (generic error banner), not processed"
     )
 
 
 @then(parsers.parse('the account activity shows a "{description}" debit of "{debit}"'))
-def assert_activity_reflects_payment(found_transactions, description, debit):
+@async_step
+async def assert_activity_reflects_payment(found_transactions, description, debit):
     assert any(
         t["description"] == description and t["debit"] == debit
         for t in found_transactions

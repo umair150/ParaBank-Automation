@@ -10,6 +10,7 @@ original registration address.
 
 from pytest_bdd import scenario, when, then
 
+from framework.utils.sync_bridge import async_step
 from products.parabank.ui.data_loader import load_config
 
 
@@ -24,46 +25,52 @@ def test_update_contact_info_with_blank_first_name():
 
 
 @when("the user updates their contact info with a new address, city, state, zip code and phone number")
-def update_contact_info_valid(update_contact_page, bdd_context):
+@async_step
+async def update_contact_info_valid(update_contact_page, bdd_context):
     new_details = load_config()["update_contact_info"]["valid"]
-    update_contact_page.open()
-    update_contact_page.update_profile(new_details)
+    await update_contact_page.open()
+    await update_contact_page.update_profile(new_details)
     bdd_context.update(new_details)
 
 
 @when("the user submits the Update Profile form with the First Name cleared")
-def update_contact_info_blank_first_name(update_contact_page):
-    update_contact_page.open()
-    update_contact_page.update_profile({"first_name": ""})
+@async_step
+async def update_contact_info_blank_first_name(update_contact_page):
+    await update_contact_page.open()
+    await update_contact_page.update_profile({"first_name": ""})
 
 
 @then('the "Profile Updated" confirmation is shown')
-def assert_profile_updated(update_contact_page):
+@async_step
+async def assert_profile_updated(update_contact_page):
     # Confirmed live that the shared public demo instance can
     # occasionally swallow this AJAX submit — a bounded retry resolves
     # it, same pattern used elsewhere in this suite for that instance's
     # known flakiness.
     new_details = load_config()["update_contact_info"]["valid"]
     for attempt in range(3):
-        if update_contact_page.is_update_complete():
+        if await update_contact_page.is_update_complete():
             return
-        update_contact_page.open()
-        update_contact_page.update_profile(new_details)
-    assert update_contact_page.is_update_complete()
+        await update_contact_page.open()
+        await update_contact_page.update_profile(new_details)
+    assert await update_contact_page.is_update_complete()
 
 
 @then("the updated address is stored for reuse in later scenarios")
-def assert_address_stored(bdd_context):
+@async_step
+async def assert_address_stored(bdd_context):
     new_details = load_config()["update_contact_info"]["valid"]
     for key, value in new_details.items():
         assert bdd_context[key] == value
 
 
 @then('a "First name is required." validation error is shown')
-def assert_first_name_required_error(update_contact_page):
-    assert update_contact_page.is_visible(update_contact_page.first_name_error)
+@async_step
+async def assert_first_name_required_error(update_contact_page):
+    assert await update_contact_page.is_visible(update_contact_page.first_name_error)
 
 
 @then("the profile update does not complete")
-def assert_profile_update_not_complete(update_contact_page):
-    assert not update_contact_page.is_update_complete(timeout=2000)
+@async_step
+async def assert_profile_update_not_complete(update_contact_page):
+    assert not await update_contact_page.is_update_complete(timeout=2000)

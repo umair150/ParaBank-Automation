@@ -12,16 +12,16 @@ class LoginPage(ParaBankBasePage):
         self.login_button = page.locator("input.button[type='submit']")
         self.error_message = page.locator("p.error")
 
-    def open(self):
-        self.goto("/index.htm")
+    async def open(self):
+        await self.goto("/index.htm")
         return self
 
-    def login(self, username: str, password: str):
+    async def login(self, username: str, password: str):
         log_step(f"Enter username '{username}' and password")
-        self.fill(self.username_input, username)
-        self.fill(self.password_input, password)
+        await self.fill(self.username_input, username)
+        await self.fill(self.password_input, password)
         log_step("Click Login button")
-        self.click(self.login_button)
+        await self.click(self.login_button)
 
-    def get_error_message(self) -> str:
-        return self.get_text(self.error_message)
+    async def get_error_message(self) -> str:
+        return await self.get_text(self.error_message)

@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 import pytest
+import pytest_asyncio
 from pytest_bdd import given
 
 from framework.reporting.feature_registry import (
@@ -22,6 +23,7 @@ from framework.reporting.feature_registry import (
     register_run_order,
 )
 from framework.utils.helpers import random_username
+from framework.utils.sync_bridge import async_step
 from products.parabank.ui.config import BASE_URL, HEADLESS
 from products.parabank.ui.pages.bill_pay_page import BillPayPage
 from products.parabank.ui.pages.contact_page import ContactPage
@@ -115,7 +117,8 @@ def bdd_context():
 
 
 @given("the user is logged in")
-def bdd_user_is_logged_in(dashboard_page, bdd_context):
+@async_step
+async def bdd_user_is_logged_in(dashboard_page, bdd_context):
     """Shared by every feature file after Login — the browser/context/
     page are session-scoped, so this is a sanity check that the prior
     scenario's login is still in effect, not a fresh login."""
@@ -123,10 +126,10 @@ def bdd_user_is_logged_in(dashboard_page, bdd_context):
         "Expected credentials to already be stored by the Registration "
         "scenario before this step runs"
     )
-    assert dashboard_page.is_loaded()
+    assert await dashboard_page.is_loaded()
 
 
-def _ensure_logged_out(page):
+async def _ensure_logged_out(page):
     """Registration-dependent fixtures need an anonymous session to see
     the register form at all — with a single page/context reused for
     the whole run (see the root conftest's `page` fixture), a prior
@@ -138,13 +141,13 @@ def _ensure_logged_out(page):
     auth error.
     """
     logout_link = page.get_by_role("link", name="Log Out")
-    if logout_link.is_visible():
-        logout_link.click()
-        page.locator("input[name='username']").wait_for(state="visible")
+    if await logout_link.is_visible():
+        await logout_link.click()
+        await page.locator("input[name='username']").wait_for(state="visible")
 
 
-@pytest.fixture
-def registered_user(register_page, dashboard_page, login_page):
+@pytest_asyncio.fixture
+async def registered_user(register_page, dashboard_page, login_page):
     """Registers a brand-new ParaBank account and logs it back out.
 
     Returns the credentials dict so tests that need a *known valid,
@@ -160,9 +163,9 @@ def registered_user(register_page, dashboard_page, login_page):
         "password": "Test@1234",
     }
 
-    _ensure_logged_out(register_page.page)
-    register_page.open()
-    register_page.register({
+    await _ensure_logged_out(register_page.page)
+    await register_page.open()
+    await register_page.register({
         "first_name": "Umair",
         "last_name": "Khan",
         "address": "123 Test Street",
@@ -176,21 +179,21 @@ def registered_user(register_page, dashboard_page, login_page):
         "confirm_password": credentials["password"],
     })
 
-    dashboard_page.is_loaded()
-    dashboard_page.logout()
+    await dashboard_page.is_loaded()
+    await dashboard_page.logout()
 
     # Sanity check: confirm logout actually landed us back on a login
     # form, not just "some other page". If this ever fails, it means
     # a later test's unexpected pass (e.g. wrong-password login still
     # succeeding) is caused by a stale session here — not a genuine
     # ParaBank bug — so we'd know exactly where to look.
-    login_page.username_input.wait_for(state="visible")
+    await login_page.username_input.wait_for(state="visible")
 
     return credentials
 
 
-@pytest.fixture
-def logged_in_user(register_page, dashboard_page):
+@pytest_asyncio.fixture
+async def logged_in_user(register_page, dashboard_page):
     """Registers a brand-new user and stays logged in (unlike
     `registered_user`, which logs back out).
 
@@ -206,9 +209,9 @@ def logged_in_user(register_page, dashboard_page):
         "password": "Test@1234",
     }
 
-    _ensure_logged_out(register_page.page)
-    register_page.open()
-    register_page.register({
+    await _ensure_logged_out(register_page.page)
+    await register_page.open()
+    await register_page.register({
         "first_name": "Umair",
         "last_name": "Khan",
         "address": "123 Test Street",
@@ -222,13 +225,13 @@ def logged_in_user(register_page, dashboard_page):
         "confirm_password": credentials["password"],
     })
 
-    dashboard_page.is_loaded()
+    await dashboard_page.is_loaded()
 
     return credentials
 
 
-@pytest.fixture
-def funded_user_two_accounts(register_page, dashboard_page, open_new_account_page):
+@pytest_asyncio.fixture
+async def funded_user_two_accounts(register_page, dashboard_page, open_new_account_page):
     """Registers a brand-new user (stays logged in — unlike
     `registered_user`, which logs back out) and opens a second
     (Savings) account, since Transfer Funds and Find Transactions (via
@@ -251,9 +254,9 @@ def funded_user_two_accounts(register_page, dashboard_page, open_new_account_pag
         "password": "Test@1234",
     }
 
-    _ensure_logged_out(register_page.page)
-    register_page.open()
-    register_page.register({
+    await _ensure_logged_out(register_page.page)
+    await register_page.open()
+    await register_page.register({
         "first_name": "Umair",
         "last_name": "Khan",
         "address": "123 Test Street",
@@ -267,10 +270,10 @@ def funded_user_two_accounts(register_page, dashboard_page, open_new_account_pag
         "confirm_password": credentials["password"],
     })
 
-    dashboard_page.is_loaded()
+    await dashboard_page.is_loaded()
 
-    open_new_account_page.open()
-    savings_account_id = open_new_account_page.open_new_account(account_type="SAVINGS")
+    await open_new_account_page.open()
+    savings_account_id = await open_new_account_page.open_new_account(account_type="SAVINGS")
 
     return {
         **credentials,
@@ -278,8 +281,8 @@ def funded_user_two_accounts(register_page, dashboard_page, open_new_account_pag
     }
 
 
-@pytest.fixture
-def funded_user_with_known_transaction(funded_user_two_accounts, dashboard_page):
+@pytest_asyncio.fixture
+async def funded_user_with_known_transaction(funded_user_two_accounts, dashboard_page):
     """Extends funded_user_two_accounts with the checking account's ID.
 
     funded_user_two_accounts deliberately avoids scraping it (see that
@@ -293,7 +296,7 @@ def funded_user_with_known_transaction(funded_user_two_accounts, dashboard_page)
     already has a reload-and-retry built in for this table, so the
     risk called out in that docstring is bounded here.
     """
-    account_numbers = dashboard_page.get_account_numbers()
+    account_numbers = await dashboard_page.get_account_numbers()
     checking_account_id = next(
         acc for acc in account_numbers
         if acc != funded_user_two_accounts["savings_account_id"]

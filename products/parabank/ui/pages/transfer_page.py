@@ -21,13 +21,13 @@ class TransferPage(ParaBankBasePage):
         self.transfer_button = page.get_by_role("button", name="Transfer")
         self.confirmation_heading = page.get_by_role("heading", name="Transfer Complete!")
 
-    def open(self):
-        self.goto("/transfer.htm")
+    async def open(self):
+        await self.goto("/transfer.htm")
         return self
 
-    def transfer(self, amount: str, to_account_id: str, from_account_id: str = None):
+    async def transfer(self, amount: str, to_account_id: str, from_account_id: str = None):
         log_step(f"Enter transfer amount '{amount}'")
-        self.fill(self.amount_input, amount)
+        await self.fill(self.amount_input, amount)
         if from_account_id:
             # Same async-populated-dropdown race as OpenNewAccountPage's
             # #fromAccountId: this select starts empty and is filled by a
@@ -35,21 +35,21 @@ class TransferPage(ParaBankBasePage):
             # from-account here (they all relied on the default), so this
             # never surfaced until a test needed a specific funding account.
             log_step(f"Select From Account '{from_account_id}'")
-            self.from_account_select.locator("option").first.wait_for(state="attached")
-            self.from_account_select.select_option(from_account_id)
+            await self.from_account_select.locator("option").first.wait_for(state="attached")
+            await self.from_account_select.select_option(from_account_id)
         log_step(f"Select To Account '{to_account_id}'")
-        self.to_account_select.select_option(to_account_id)
+        await self.to_account_select.select_option(to_account_id)
         log_step("Click Transfer button")
-        self.click(self.transfer_button)
+        await self.click(self.transfer_button)
 
-    def is_transfer_complete(self, timeout: int = 5000) -> bool:
+    async def is_transfer_complete(self, timeout: int = 5000) -> bool:
         """Waits briefly for the 'Transfer Complete!' confirmation.
         Returns False (rather than raising) if it never appears, so
         negative test cases can assert directly without a try/except.
         """
         log_step("Verify 'Transfer Complete!' confirmation")
         try:
-            self.confirmation_heading.wait_for(state="visible", timeout=timeout)
+            await self.confirmation_heading.wait_for(state="visible", timeout=timeout)
             return True
         except Exception:
             return False

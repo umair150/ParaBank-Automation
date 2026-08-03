@@ -9,6 +9,8 @@ this point in the regression run the user has several accounts.
 import pytest
 from pytest_bdd import scenario, when, then, parsers
 
+from framework.utils.sync_bridge import async_step
+
 
 @scenario("fund_transfer.feature", "Transfer a valid amount between own accounts")
 def test_transfer_valid_amount_between_own_accounts():
@@ -29,9 +31,10 @@ def test_transfer_invalid_amount():
 
 
 @when(parsers.parse('the user transfers "{amount}" from their Checking account to their Savings account'))
-def do_transfer(transfer_page, bdd_context, amount):
-    transfer_page.open()
-    transfer_page.transfer(
+@async_step
+async def do_transfer(transfer_page, bdd_context, amount):
+    await transfer_page.open()
+    await transfer_page.transfer(
         amount=amount,
         to_account_id=bdd_context["savings_account_id"],
         from_account_id=bdd_context["checking_account_id"],
@@ -39,14 +42,16 @@ def do_transfer(transfer_page, bdd_context, amount):
 
 
 @then("the transfer completes successfully")
-def assert_transfer_complete(transfer_page):
-    assert transfer_page.is_transfer_complete(), (
+@async_step
+async def assert_transfer_complete(transfer_page):
+    assert await transfer_page.is_transfer_complete(), (
         "Expected a 'Transfer Complete!' confirmation for a valid transfer"
     )
 
 
 @then("the transfer should be rejected")
-def assert_transfer_rejected(transfer_page):
-    assert not transfer_page.is_transfer_complete(), (
+@async_step
+async def assert_transfer_rejected(transfer_page):
+    assert not await transfer_page.is_transfer_complete(), (
         "A transfer with an invalid amount should be rejected, not completed"
     )

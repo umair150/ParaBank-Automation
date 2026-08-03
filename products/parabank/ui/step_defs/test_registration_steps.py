@@ -12,6 +12,7 @@ import time
 from pytest_bdd import scenario, given, when, then
 
 from framework.utils.helpers import random_username
+from framework.utils.sync_bridge import async_step
 from products.parabank.ui.data_loader import load_users
 
 
@@ -26,12 +27,14 @@ def test_register_with_blank_first_name():
 
 
 @given("the user is on the Registration page")
-def open_registration_page(register_page):
-    register_page.open()
+@async_step
+async def open_registration_page(register_page):
+    await register_page.open()
 
 
 @when("the user registers a new account with a freshly generated username and password")
-def register_valid_user(register_page, bdd_context):
+@async_step
+async def register_valid_user(register_page, bdd_context):
     users = load_users()
     profile = users["registration"]["valid_profile"]
     ssn = str(int(time.time() * 1000))[-9:]
@@ -40,7 +43,7 @@ def register_valid_user(register_page, bdd_context):
     bdd_context.update(credentials)
     bdd_context.update({**profile, "ssn": ssn})
 
-    register_page.register({
+    await register_page.register({
         **profile,
         "ssn": ssn,
         "username": credentials["username"],
@@ -50,12 +53,13 @@ def register_valid_user(register_page, bdd_context):
 
 
 @when("the user submits the registration form with the First Name left blank")
-def register_blank_first_name(register_page):
+@async_step
+async def register_blank_first_name(register_page):
     users = load_users()
     data = users["registration"]["blank_first_name"]
     password = users["default_password"]
 
-    register_page.register({
+    await register_page.register({
         **data,
         "username": random_username(),
         "password": password,
@@ -64,7 +68,8 @@ def register_blank_first_name(register_page):
 
 
 @when("the generated credentials are stored for reuse in later scenarios")
-def confirm_credentials_stored(bdd_context):
+@async_step
+async def confirm_credentials_stored(bdd_context):
     assert bdd_context.get("username") and bdd_context.get("password"), (
         "Expected the freshly generated username/password to already be "
         "stored in bdd_context by the previous step"
@@ -72,30 +77,35 @@ def confirm_credentials_stored(bdd_context):
 
 
 @then("a new account is created and the user is redirected to Accounts Overview")
-def assert_registration_succeeded(dashboard_page):
-    assert dashboard_page.is_loaded(), (
+@async_step
+async def assert_registration_succeeded(dashboard_page):
+    assert await dashboard_page.is_loaded(), (
         "Expected to land on Accounts Overview after successful registration"
     )
 
 
 @then('the "Welcome" heading is displayed for the new account')
-def assert_welcome_heading(dashboard_page):
-    assert "Welcome" in dashboard_page.get_heading_text()
+@async_step
+async def assert_welcome_heading(dashboard_page):
+    assert "Welcome" in await dashboard_page.get_heading_text()
 
 
 @then("the user logs out to hand off an anonymous session to the Login scenarios")
-def logout_after_registration(dashboard_page, login_page):
-    dashboard_page.logout()
-    login_page.username_input.wait_for(state="visible")
+@async_step
+async def logout_after_registration(dashboard_page, login_page):
+    await dashboard_page.logout()
+    await login_page.username_input.wait_for(state="visible")
 
 
 @then("the registration is rejected")
-def assert_registration_rejected(register_page):
+@async_step
+async def assert_registration_rejected(register_page):
     assert "register.htm" in register_page.current_url, (
         "Expected to remain on the Register page when First Name is blank"
     )
 
 
 @then("the user remains on the Registration page")
-def assert_still_on_registration_page(register_page):
+@async_step
+async def assert_still_on_registration_page(register_page):
     assert "register.htm" in register_page.current_url

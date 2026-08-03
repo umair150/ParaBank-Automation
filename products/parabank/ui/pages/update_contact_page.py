@@ -36,11 +36,11 @@ class UpdateContactPage(ParaBankBasePage):
         self.state_error = page.locator("#state-error")
         self.zip_error = page.locator("#zipCode-error")
 
-    def open(self):
-        self.goto("/updateprofile.htm")
+    async def open(self):
+        await self.goto("/updateprofile.htm")
         return self
 
-    def update_profile(self, data: dict):
+    async def update_profile(self, data: dict):
         """data keys: first_name, last_name, address, city, state,
         zip_code, phone. Any key left out of `data` clears that field
         (the page pre-fills all fields from the current customer record
@@ -56,7 +56,7 @@ class UpdateContactPage(ParaBankBasePage):
         scenario here) to be pre-filled confirms getCustomer() finished.
         """
         log_step("Wait for the current profile data to load")
-        self.page.wait_for_function(
+        await self.page.wait_for_function(
             "document.querySelector('#customer\\\\.phoneNumber').value !== ''"
         )
         log_step(f"Fill Update Profile form (city='{data.get('city', '')}')")
@@ -70,18 +70,18 @@ class UpdateContactPage(ParaBankBasePage):
             (self.phone, "phone"),
         ):
             if key in data:
-                self.fill(locator, data[key])
+                await self.fill(locator, data[key])
         log_step("Click Update Profile button")
-        self.click(self.update_button)
+        await self.click(self.update_button)
 
-    def is_update_complete(self, timeout: int = 10000) -> bool:
+    async def is_update_complete(self, timeout: int = 10000) -> bool:
         """Waits briefly for the 'Profile Updated' confirmation.
         Returns False (rather than raising) if it never appears, so
         negative test cases can assert directly without a try/except —
         mirrors TransferPage.is_transfer_complete()."""
         log_step("Verify 'Profile Updated' confirmation")
         try:
-            self.result_container.wait_for(state="visible", timeout=timeout)
+            await self.result_container.wait_for(state="visible", timeout=timeout)
             return True
         except Exception:
             return False
