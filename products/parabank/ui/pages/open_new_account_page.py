@@ -22,16 +22,16 @@ class OpenNewAccountPage(ParaBankBasePage):
         self.confirmation_heading = page.get_by_role("heading", name="Account Opened!")
         self.new_account_link = page.locator("#newAccountId")
 
-    def open(self):
-        self.goto("/openaccount.htm")
+    async def open(self):
+        await self.goto("/openaccount.htm")
         return self
 
-    def select_account_type(self, account_type: str = "SAVINGS"):
+    async def select_account_type(self, account_type: str = "SAVINGS"):
         """Selects the account type without submitting — for cases that
         test navigating away mid-flow (e.g. TC-049)."""
-        self.account_type_select.select_option(self.ACCOUNT_TYPE_VALUES[account_type.upper()])
+        await self.account_type_select.select_option(self.ACCOUNT_TYPE_VALUES[account_type.upper()])
 
-    def wait_for_from_account_options(self, account_type: str = None):
+    async def wait_for_from_account_options(self, account_type: str = None):
         """The page populates #fromAccountId via an async getAccounts() AJAX
         call on load. Clicking submit before that resolves throws inside
         the page's own handler (accounts.selectedOption is still null),
@@ -46,14 +46,14 @@ class OpenNewAccountPage(ParaBankBasePage):
         omit it only if the caller hasn't selected one yet.
         """
         try:
-            self.from_account_select.locator("option").first.wait_for(state="attached")
+            await self.from_account_select.locator("option").first.wait_for(state="attached")
         except Exception:
-            self.open()
+            await self.open()
             if account_type:
-                self.account_type_select.select_option(self.ACCOUNT_TYPE_VALUES[account_type.upper()])
-            self.from_account_select.locator("option").first.wait_for(state="attached")
+                await self.account_type_select.select_option(self.ACCOUNT_TYPE_VALUES[account_type.upper()])
+            await self.from_account_select.locator("option").first.wait_for(state="attached")
 
-    def open_new_account(self, account_type: str = "SAVINGS", from_account_id: str = None) -> str:
+    async def open_new_account(self, account_type: str = "SAVINGS", from_account_id: str = None) -> str:
         """account_type: 'CHECKING' or 'SAVINGS'.
         from_account_id is optional — ParaBank auto-selects your only/
         first existing account as the funding source by default, so
@@ -62,13 +62,13 @@ class OpenNewAccountPage(ParaBankBasePage):
         Returns the new account number.
         """
         log_step(f"Select account type '{account_type}'")
-        self.account_type_select.select_option(self.ACCOUNT_TYPE_VALUES[account_type.upper()])
-        self.wait_for_from_account_options(account_type)
+        await self.account_type_select.select_option(self.ACCOUNT_TYPE_VALUES[account_type.upper()])
+        await self.wait_for_from_account_options(account_type)
         if from_account_id:
             log_step(f"Select From Account '{from_account_id}'")
-            self.from_account_select.select_option(from_account_id)
+            await self.from_account_select.select_option(from_account_id)
         log_step("Click Open New Account button")
-        self.click(self.open_account_button)
+        await self.click(self.open_account_button)
         log_step("Verify 'Account Opened!' confirmation")
-        self.confirmation_heading.wait_for(state="visible")
-        return self.get_text(self.new_account_link)
+        await self.confirmation_heading.wait_for(state="visible")
+        return await self.get_text(self.new_account_link)

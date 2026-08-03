@@ -49,11 +49,11 @@ class BillPayPage(ParaBankBasePage):
         self.verify_account_mismatch_error = page.locator("#validationModel-verifyAccount-mismatch")
         self.amount_invalid_error = page.locator("#validationModel-amount-invalid")
 
-    def open(self):
-        self.goto("/billpay.htm")
+    async def open(self):
+        await self.goto("/billpay.htm")
         return self
 
-    def pay_bill(
+    async def pay_bill(
         self,
         name: str = "Electric Co",
         address: str = "1 Main St",
@@ -67,44 +67,44 @@ class BillPayPage(ParaBankBasePage):
         from_account_id: str = None,
     ):
         log_step(f"Fill payee details (name='{name}', amount='{amount}')")
-        self.fill(self.payee_name_input, name)
-        self.fill(self.address_input, address)
-        self.fill(self.city_input, city)
-        self.fill(self.state_input, state)
-        self.fill(self.zip_code_input, zip_code)
-        self.fill(self.phone_input, phone)
-        self.fill(self.account_number_input, account_number)
-        self.fill(self.verify_account_input, verify_account)
-        self.fill(self.amount_input, amount)
+        await self.fill(self.payee_name_input, name)
+        await self.fill(self.address_input, address)
+        await self.fill(self.city_input, city)
+        await self.fill(self.state_input, state)
+        await self.fill(self.zip_code_input, zip_code)
+        await self.fill(self.phone_input, phone)
+        await self.fill(self.account_number_input, account_number)
+        await self.fill(self.verify_account_input, verify_account)
+        await self.fill(self.amount_input, amount)
         if from_account_id:
             log_step(f"Select From Account '{from_account_id}'")
-            self.from_account_select.select_option(from_account_id)
+            await self.from_account_select.select_option(from_account_id)
         log_step("Click Send Payment button")
-        self.click(self.send_payment_button)
+        await self.click(self.send_payment_button)
 
-    def is_payment_complete(self, timeout: int = 5000) -> bool:
+    async def is_payment_complete(self, timeout: int = 5000) -> bool:
         """Waits briefly for the 'Bill Payment Complete' confirmation.
         Returns False (rather than raising) if it never appears, so
         negative test cases can assert directly without a try/except.
         """
         log_step("Verify 'Bill Payment Complete' confirmation")
         try:
-            self.result_container.wait_for(state="visible", timeout=timeout)
+            await self.result_container.wait_for(state="visible", timeout=timeout)
             return True
         except Exception:
             return False
 
-    def get_result_text(self) -> str:
-        return self.get_text(self.result_container)
+    async def get_result_text(self) -> str:
+        return await self.get_text(self.result_container)
 
-    def is_error_shown(self, timeout: int = 5000) -> bool:
+    async def is_error_shown(self, timeout: int = 5000) -> bool:
         """Waits briefly for the generic error banner, mirroring
         is_payment_complete() — without a wait here, this races the
         billpay AJAX call and reads a false negative before the 403
         response (or any response) has come back.
         """
         try:
-            self.error_container.wait_for(state="visible", timeout=timeout)
+            await self.error_container.wait_for(state="visible", timeout=timeout)
             return True
         except Exception:
             return False

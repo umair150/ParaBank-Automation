@@ -6,10 +6,10 @@ import pytest
 @pytest.mark.smoke
 @pytest.mark.sanity
 @pytest.mark.regression
-def test_open_checking_account_with_sufficient_funds(page, open_new_account_page, logged_in_user):
+async def test_open_checking_account_with_sufficient_funds(page, open_new_account_page, logged_in_user):
     """TC-044: Open new Checking account with sufficient funds (happy path)."""
-    open_new_account_page.open()
-    account_number = open_new_account_page.open_new_account(account_type="CHECKING")
+    await open_new_account_page.open()
+    account_number = await open_new_account_page.open_new_account(account_type="CHECKING")
 
     assert re.fullmatch(r"\d+", account_number), (
         f"Expected a numeric new account number, got {account_number!r}"
@@ -18,10 +18,10 @@ def test_open_checking_account_with_sufficient_funds(page, open_new_account_page
 
 @pytest.mark.sanity
 @pytest.mark.regression
-def test_open_savings_account(page, open_new_account_page, logged_in_user):
+async def test_open_savings_account(page, open_new_account_page, logged_in_user):
     """TC-045: Open new Savings account (happy path)."""
-    open_new_account_page.open()
-    account_number = open_new_account_page.open_new_account(account_type="SAVINGS")
+    await open_new_account_page.open()
+    account_number = await open_new_account_page.open_new_account(account_type="SAVINGS")
 
     assert re.fullmatch(r"\d+", account_number), (
         f"Expected a numeric new account number, got {account_number!r}"
@@ -29,7 +29,7 @@ def test_open_savings_account(page, open_new_account_page, logged_in_user):
 
 
 @pytest.mark.regression
-def test_open_account_with_insufficient_funding_balance(
+async def test_open_account_with_insufficient_funding_balance(
     page, open_new_account_page, transfer_page, funded_user_with_known_transaction
 ):
     """TC-046: Open new account with insufficient funds in the source account.
@@ -51,12 +51,12 @@ def test_open_account_with_insufficient_funding_balance(
     checking_id = funded_user_with_known_transaction["checking_account_id"]
     savings_id = funded_user_with_known_transaction["savings_account_id"]
 
-    transfer_page.open()
-    transfer_page.transfer(amount="999999", to_account_id=savings_id, from_account_id=checking_id)
-    assert transfer_page.is_transfer_complete()
+    await transfer_page.open()
+    await transfer_page.transfer(amount="999999", to_account_id=savings_id, from_account_id=checking_id)
+    assert await transfer_page.is_transfer_complete()
 
-    open_new_account_page.open()
-    account_number = open_new_account_page.open_new_account(
+    await open_new_account_page.open()
+    account_number = await open_new_account_page.open_new_account(
         account_type="CHECKING", from_account_id=checking_id
     )
 
@@ -69,7 +69,7 @@ def test_open_account_with_insufficient_funding_balance(
 
 @pytest.mark.sanity
 @pytest.mark.regression
-def test_open_account_without_selecting_from_account(page, open_new_account_page, logged_in_user):
+async def test_open_account_without_selecting_from_account(page, open_new_account_page, logged_in_user):
     """TC-047: Open new account without selecting a 'From' account
     (single-account user).
 
@@ -78,30 +78,30 @@ def test_open_account_without_selecting_from_account(page, open_new_account_page
     account) and is never touched, yet the account still opens
     successfully — ParaBank auto-selects it.
     """
-    open_new_account_page.open()
-    open_new_account_page.account_type_select.select_option(
+    await open_new_account_page.open()
+    await open_new_account_page.account_type_select.select_option(
         open_new_account_page.ACCOUNT_TYPE_VALUES["SAVINGS"]
     )
-    open_new_account_page.wait_for_from_account_options("SAVINGS")
+    await open_new_account_page.wait_for_from_account_options("SAVINGS")
 
-    option_count = open_new_account_page.from_account_select.locator("option").count()
+    option_count = await open_new_account_page.from_account_select.locator("option").count()
     assert option_count == 1, (
         f"Expected exactly one funding account option for a single-account "
         f"user, found {option_count}"
     )
 
-    open_new_account_page.click(open_new_account_page.open_account_button)
-    open_new_account_page.confirmation_heading.wait_for(state="visible")
+    await open_new_account_page.click(open_new_account_page.open_account_button)
+    await open_new_account_page.confirmation_heading.wait_for(state="visible")
 
 
 @pytest.mark.sanity
 @pytest.mark.regression
-def test_new_account_appears_in_accounts_overview(page, open_new_account_page, dashboard_page, logged_in_user):
+async def test_new_account_appears_in_accounts_overview(page, open_new_account_page, dashboard_page, logged_in_user):
     """TC-048: Open new account and verify it appears in Accounts Overview."""
-    open_new_account_page.open()
-    new_account_number = open_new_account_page.open_new_account(account_type="SAVINGS")
+    await open_new_account_page.open()
+    new_account_number = await open_new_account_page.open_new_account(account_type="SAVINGS")
 
-    account_numbers = dashboard_page.get_account_numbers()
+    account_numbers = await dashboard_page.get_account_numbers()
     assert new_account_number in account_numbers, (
         f"Expected new account {new_account_number} to appear in Accounts "
         f"Overview, got {account_numbers}"
@@ -109,20 +109,20 @@ def test_new_account_appears_in_accounts_overview(page, open_new_account_page, d
 
 
 @pytest.mark.regression
-def test_cancel_without_submitting_creates_no_account(page, open_new_account_page, dashboard_page, logged_in_user):
+async def test_cancel_without_submitting_creates_no_account(page, open_new_account_page, dashboard_page, logged_in_user):
     """TC-049: Cancel / navigate away mid Open-New-Account flow.
 
     Selects an account type but navigates to Accounts Overview instead
     of clicking submit — expected: no new account is created, so the
     account count stays unchanged.
     """
-    accounts_before = dashboard_page.get_account_numbers()
+    accounts_before = await dashboard_page.get_account_numbers()
 
-    open_new_account_page.open()
-    open_new_account_page.select_account_type("SAVINGS")
-    dashboard_page.open()
+    await open_new_account_page.open()
+    await open_new_account_page.select_account_type("SAVINGS")
+    await dashboard_page.open()
 
-    accounts_after = dashboard_page.get_account_numbers()
+    accounts_after = await dashboard_page.get_account_numbers()
     assert accounts_after == accounts_before, (
         f"Expected no new account without submitting; before={accounts_before}, "
         f"after={accounts_after}"

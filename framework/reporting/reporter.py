@@ -6,6 +6,7 @@ no thread-locals/contextvars needed.
 """
 
 _steps = []
+_status_codes = []
 
 
 def log_step(message: str) -> None:
@@ -16,5 +17,14 @@ def get_steps() -> list:
     return list(_steps)
 
 
+def record_status_code(code: int) -> None:
+    _status_codes.append(code)
+
+
+def get_status_codes() -> list:
+    return list(_status_codes)
+
+
 def clear_steps() -> None:
     _steps.clear()
+    _status_codes.clear()

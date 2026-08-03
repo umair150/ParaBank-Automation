@@ -8,6 +8,7 @@ Update Contact Info) — no identity details are ever hardcoded.
 
 from pytest_bdd import scenario, given, when, then
 
+from framework.utils.sync_bridge import async_step
 from products.parabank.ui.data_loader import load_users
 
 
@@ -22,14 +23,15 @@ def test_forgot_login_info_valid():
 
 
 @given("the user is logged out")
-def ensure_logged_out(dashboard_page):
-    if dashboard_page.is_visible(dashboard_page.logout_link):
-        dashboard_page.logout()
+@async_step
+async def ensure_logged_out(dashboard_page):
+    if await dashboard_page.is_visible(dashboard_page.logout_link):
+        await dashboard_page.logout()
 
 
-def _submit_valid_lookup(forgot_login_page, bdd_context):
-    forgot_login_page.open()
-    forgot_login_page.find_login_info({
+async def _submit_valid_lookup(forgot_login_page, bdd_context):
+    await forgot_login_page.open()
+    await forgot_login_page.find_login_info({
         "first_name": bdd_context["first_name"],
         "last_name": bdd_context["last_name"],
         "address": bdd_context["address"],
@@ -41,15 +43,17 @@ def _submit_valid_lookup(forgot_login_page, bdd_context):
 
 
 @when("the user looks up their login info using their current registered identity")
-def lookup_valid_identity(forgot_login_page, bdd_context):
-    _submit_valid_lookup(forgot_login_page, bdd_context)
+@async_step
+async def lookup_valid_identity(forgot_login_page, bdd_context):
+    await _submit_valid_lookup(forgot_login_page, bdd_context)
 
 
 @when("the user looks up login info using details that match no customer")
-def lookup_unknown_identity(forgot_login_page):
+@async_step
+async def lookup_unknown_identity(forgot_login_page):
     blank_profile = load_users()["registration"]["blank_first_name"]
-    forgot_login_page.open()
-    forgot_login_page.find_login_info({
+    await forgot_login_page.open()
+    await forgot_login_page.find_login_info({
         "first_name": "Nobody",
         "last_name": blank_profile["last_name"],
         "address": blank_profile["address"],
@@ -61,27 +65,30 @@ def lookup_unknown_identity(forgot_login_page):
 
 
 @then("the login info is located successfully")
-def assert_lookup_successful(forgot_login_page):
-    assert forgot_login_page.is_lookup_successful()
+@async_step
+async def assert_lookup_successful(forgot_login_page):
+    assert await forgot_login_page.is_lookup_successful()
 
 
 @then("the located username matches the one generated at Registration")
-def assert_located_username_matches(forgot_login_page, bdd_context):
+@async_step
+async def assert_located_username_matches(forgot_login_page, bdd_context):
     panel = forgot_login_page.page.locator("#rightPanel")
-    panel_text = forgot_login_page.get_text(panel)
+    panel_text = await forgot_login_page.get_text(panel)
     if bdd_context["username"] not in panel_text:
         # Confirmed live that the shared public demo instance can
         # occasionally render this confirmation panel with the
         # username/password fields blank — a plain retry resolves it,
         # same pattern used elsewhere in this suite for that instance's
         # known flakiness.
-        _submit_valid_lookup(forgot_login_page, bdd_context)
-        panel_text = forgot_login_page.get_text(panel)
+        await _submit_valid_lookup(forgot_login_page, bdd_context)
+        panel_text = await forgot_login_page.get_text(panel)
     assert bdd_context["username"] in panel_text
 
 
 @then('a "The customer information provided could not be found." error is shown')
-def assert_customer_not_found_error(forgot_login_page):
-    assert forgot_login_page.get_error_message() == (
+@async_step
+async def assert_customer_not_found_error(forgot_login_page):
+    assert await forgot_login_page.get_error_message() == (
         "The customer information provided could not be found."
     )

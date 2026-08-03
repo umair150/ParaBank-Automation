@@ -30,31 +30,31 @@ class ForgotLoginPage(ParaBankBasePage):
         )
         self.error_message = page.locator("p.error")
 
-    def open(self):
-        self.goto("/lookup.htm")
+    async def open(self):
+        await self.goto("/lookup.htm")
         return self
 
-    def find_login_info(self, data: dict):
+    async def find_login_info(self, data: dict):
         """data keys: first_name, last_name, address, city, state,
         zip_code, ssn."""
         log_step(f"Fill Forgot Login Info form for SSN '{data.get('ssn', '')}'")
-        self.fill(self.first_name, data.get("first_name", ""))
-        self.fill(self.last_name, data.get("last_name", ""))
-        self.fill(self.address, data.get("address", ""))
-        self.fill(self.city, data.get("city", ""))
-        self.fill(self.state, data.get("state", ""))
-        self.fill(self.zip_code, data.get("zip_code", ""))
-        self.fill(self.ssn, data.get("ssn", ""))
+        await self.fill(self.first_name, data.get("first_name", ""))
+        await self.fill(self.last_name, data.get("last_name", ""))
+        await self.fill(self.address, data.get("address", ""))
+        await self.fill(self.city, data.get("city", ""))
+        await self.fill(self.state, data.get("state", ""))
+        await self.fill(self.zip_code, data.get("zip_code", ""))
+        await self.fill(self.ssn, data.get("ssn", ""))
         log_step("Click Find My Login Info button")
-        self.click(self.find_button)
+        await self.click(self.find_button)
 
-    def is_lookup_successful(self, timeout: int = 5000) -> bool:
+    async def is_lookup_successful(self, timeout: int = 5000) -> bool:
         log_step("Verify login info was located successfully")
         try:
-            self.success_message.wait_for(state="visible", timeout=timeout)
+            await self.success_message.wait_for(state="visible", timeout=timeout)
             return True
         except Exception:
             return False
 
-    def get_error_message(self) -> str:
-        return self.get_text(self.error_message)
+    async def get_error_message(self) -> str:
+        return await self.get_text(self.error_message)

@@ -6,6 +6,7 @@ new RequestLoanPage page object.
 
 from pytest_bdd import scenario, when, then
 
+from framework.utils.sync_bridge import async_step
 from products.parabank.ui.data_loader import load_config
 
 
@@ -15,10 +16,11 @@ def test_apply_for_loan_with_valid_details():
 
 
 @when("the user applies for a loan funded from their Checking account")
-def apply_for_loan(request_loan_page, bdd_context):
+@async_step
+async def apply_for_loan(request_loan_page, bdd_context):
     loan_data = load_config()["request_loan"]
-    request_loan_page.open()
-    request_loan_page.request_loan(
+    await request_loan_page.open()
+    await request_loan_page.request_loan(
         amount=loan_data["amount"],
         down_payment=loan_data["down_payment"],
         from_account_id=bdd_context["checking_account_id"],
@@ -26,13 +28,17 @@ def apply_for_loan(request_loan_page, bdd_context):
 
 
 @then('the "Loan Request Processed" result is shown')
-def assert_loan_processed(request_loan_page):
-    assert request_loan_page.is_loan_processed()
+@async_step
+async def assert_loan_processed(request_loan_page):
+    assert await request_loan_page.is_loan_processed()
 
 
 @then("a loan decision of Approved or Denied is displayed")
-def assert_loan_decision_displayed(request_loan_page):
-    status_text = request_loan_page.get_text(request_loan_page.loan_status)
-    assert status_text in ("Approved", "Denied"), (
-        f"Expected a loan status of Approved or Denied, got {status_text!r}"
-    )
+@async_step
+async def assert_loan_decision_displayed(request_loan_page):
+    status_text = await request_loan_page.get_text(request_loan_page.loan_status)
+    match status_text:
+        case "Approved" | "Denied":
+            pass
+        case other:
+            raise AssertionError(f"Expected a loan status of Approved or Denied, got {other!r}")

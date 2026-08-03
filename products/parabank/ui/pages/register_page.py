@@ -25,32 +25,32 @@ class RegisterPage(ParaBankBasePage):
         self.register_button = page.locator("input[value='Register']")
         self.page_heading = page.locator("h1.title")
 
-    def open(self):
-        self.goto("/register.htm")
+    async def open(self):
+        await self.goto("/register.htm")
         return self
 
-    def register(self, data: dict):
+    async def register(self, data: dict):
         """data keys: first_name, last_name, address, city, state,
         zip_code, phone, ssn, username, password, confirm_password.
         Any key left out of `data` is simply left blank — useful for
         the required-field validation test cases (TC-002, TC-003, etc.)
         """
         log_step(f"Fill registration form for username '{data.get('username', '')}'")
-        self.fill(self.first_name, data.get("first_name", ""))
-        self.fill(self.last_name, data.get("last_name", ""))
-        self.fill(self.address, data.get("address", ""))
-        self.fill(self.city, data.get("city", ""))
-        self.fill(self.state, data.get("state", ""))
-        self.fill(self.zip_code, data.get("zip_code", ""))
-        self.fill(self.phone, data.get("phone", ""))
-        self.fill(self.ssn, data.get("ssn", ""))
-        self.fill(self.username, data.get("username", ""))
-        self.fill(self.password, data.get("password", ""))
-        self.fill(self.confirm_password, data.get("confirm_password", ""))
+        await self.fill(self.first_name, data.get("first_name", ""))
+        await self.fill(self.last_name, data.get("last_name", ""))
+        await self.fill(self.address, data.get("address", ""))
+        await self.fill(self.city, data.get("city", ""))
+        await self.fill(self.state, data.get("state", ""))
+        await self.fill(self.zip_code, data.get("zip_code", ""))
+        await self.fill(self.phone, data.get("phone", ""))
+        await self.fill(self.ssn, data.get("ssn", ""))
+        await self.fill(self.username, data.get("username", ""))
+        await self.fill(self.password, data.get("password", ""))
+        await self.fill(self.confirm_password, data.get("confirm_password", ""))
         log_step("Click Register button")
-        self.click(self.register_button)
+        await self.click(self.register_button)
 
-    def get_heading_text(self) -> str:
+    async def get_heading_text(self) -> str:
         """After success this reads 'Welcome <name>'; after a validation
         failure the form re-renders and this still reads 'Signing up...'"""
-        return self.get_text(self.page_heading)
+        return await self.get_text(self.page_heading)

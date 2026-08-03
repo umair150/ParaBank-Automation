@@ -17,9 +17,11 @@ from collections import defaultdict
 import pytest
 import pytest_html
 
+from framework.core.driver_factory import get_session_loop
 from framework.reporting import bdd_dashboard
 from framework.reporting.feature_registry import get_feature_info, get_report_title, get_run_order
-from framework.reporting.reporter import get_steps
+from framework.reporting.reporter import get_status_codes, get_steps
+from framework.reporting.status_codes import meaning_for, reference_codes, verdict_for
 
 _feature_stats = defaultdict(lambda: {"passed": 0, "failed": 0, "xfailed": 0})
 _feature_descriptions = {}
@@ -89,6 +91,23 @@ def pytest_runtest_makereport(item, call):
             f'<div class="report-block steps"><h4>Steps</h4><ol>{steps_html}</ol></div>'
         ))
 
+    observed_codes = set(get_status_codes())
+    if observed_codes:
+        VERDICT_CLASS = {"EXPECTED": "success", "UNEXPECTED": "danger", "NOT A REAL RESULT": "muted"}
+        rows_html = "".join(
+            f'<tr class="{"observed" if code in observed_codes else ""}">'
+            f"<td>{code}</td><td>{html.escape(meaning_for(code))}</td>"
+            f'<td><span class="verdict-badge verdict-{VERDICT_CLASS[verdict_for(code)]}">{verdict_for(code)}</span></td>'
+            "</tr>"
+            for code in reference_codes(observed_codes)
+        )
+        extra.append(pytest_html.extras.html(
+            '<div class="report-block outcomes"><h4>Possible Outcomes &amp; Interpretation</h4>'
+            '<table class="outcomes-table"><thead><tr>'
+            "<th>Status Code</th><th>Meaning</th><th>Verdict</th>"
+            f"</tr></thead><tbody>{rows_html}</tbody></table></div>"
+        ))
+
     xfail_marker = item.get_closest_marker("xfail")
     bug_reason = xfail_marker.kwargs.get("reason") if xfail_marker else None
     if bug_reason:
@@ -117,9 +136,10 @@ def pytest_runtest_makereport(item, call):
 
     if report.failed:
         page = item.funcargs.get("page")
-        if page:
+        loop = get_session_loop()
+        if page and loop:
             os.makedirs("screenshots", exist_ok=True)
-            image_bytes = page.screenshot(path=f"screenshots/{item.name}.png")
+            image_bytes = loop.run_until_complete(page.screenshot(path=f"screenshots/{item.name}.png"))
             image_b64 = base64.b64encode(image_bytes).decode("ascii")
             extra.append(pytest_html.extras.image(image_b64, name="Screenshot"))
 

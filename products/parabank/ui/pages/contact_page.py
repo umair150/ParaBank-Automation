@@ -19,24 +19,24 @@ class ContactPage(ParaBankBasePage):
         self.message_input = page.locator("#message")
         self.send_button = page.get_by_role("button", name="Send to Customer Care")
 
-    def open(self):
-        self.goto("/contact.htm")
+    async def open(self):
+        await self.goto("/contact.htm")
         return self
 
-    def send_message(self, data: dict):
+    async def send_message(self, data: dict):
         """data keys: name, email, phone, message."""
         log_step(f"Fill Customer Care form (name='{data.get('name', '')}')")
-        self.fill(self.name_input, data.get("name", ""))
-        self.fill(self.email_input, data.get("email", ""))
-        self.fill(self.phone_input, data.get("phone", ""))
-        self.fill(self.message_input, data.get("message", ""))
+        await self.fill(self.name_input, data.get("name", ""))
+        await self.fill(self.email_input, data.get("email", ""))
+        await self.fill(self.phone_input, data.get("phone", ""))
+        await self.fill(self.message_input, data.get("message", ""))
         log_step("Click Send to Customer Care button")
-        self.click(self.send_button)
+        await self.click(self.send_button)
 
-    def is_message_sent(self, name: str, timeout: int = 5000) -> bool:
+    async def is_message_sent(self, name: str, timeout: int = 5000) -> bool:
         log_step(f"Verify 'Thank you {name}' confirmation")
         try:
-            self.page.get_by_text(f"Thank you {name}").wait_for(
+            await self.page.get_by_text(f"Thank you {name}").wait_for(
                 state="visible", timeout=timeout
             )
             return True

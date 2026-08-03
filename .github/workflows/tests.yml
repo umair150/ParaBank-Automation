@@ -1,0 +1,41 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install Playwright browsers
+        run: playwright install --with-deps chromium
+
+      # Runs the plain-pytest suite (products/*/tests + agents/tests, per
+      # pytest.ini's testpaths) against the live ParaBank demo site. The
+      # pytest-bdd step_defs suite is intentionally separate (see
+      # pytest.ini's bdd_features_base_dir note) and not run here.
+      - name: Run test suite
+        run: pytest
+        env:
+          HEADLESS: "true"
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: reports/

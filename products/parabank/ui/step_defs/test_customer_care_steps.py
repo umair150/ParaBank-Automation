@@ -8,6 +8,7 @@ regression flow; the shared browser/context/page fixtures tear down
 
 from pytest_bdd import scenario, given, when, then
 
+from framework.utils.sync_bridge import async_step
 from products.parabank.ui.data_loader import load_config
 
 
@@ -17,15 +18,17 @@ def test_submit_customer_care_inquiry():
 
 
 @given("the user is on the Customer Care page")
-def open_customer_care_page(contact_page):
-    contact_page.open()
+@async_step
+async def open_customer_care_page(contact_page):
+    await contact_page.open()
 
 
 @when("the user sends a Customer Care message using their registered name")
-def send_customer_care_message(contact_page, bdd_context):
+@async_step
+async def send_customer_care_message(contact_page, bdd_context):
     details = load_config()["customer_care"]
     full_name = f"{bdd_context['first_name']} {bdd_context['last_name']}"
-    contact_page.send_message({
+    await contact_page.send_message({
         "name": full_name,
         "email": details["email"],
         "phone": details["phone"],
@@ -35,5 +38,6 @@ def send_customer_care_message(contact_page, bdd_context):
 
 
 @then('a "Thank you" confirmation addressed to that name is shown')
-def assert_thank_you_confirmation(contact_page, bdd_context):
-    assert contact_page.is_message_sent(bdd_context["customer_care_name"])
+@async_step
+async def assert_thank_you_confirmation(contact_page, bdd_context):
+    assert await contact_page.is_message_sent(bdd_context["customer_care_name"])
