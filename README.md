@@ -78,6 +78,49 @@ pytest.ini                   # testpaths covers every product's tests/ dir; asyn
 
 **The framework layer knows nothing about ParaBank.** Every ParaBank-specific fixture, page object, endpoint, and piece of test data lives under `products/parabank/`. The root `conftest.py` only wires up generic Playwright driver fixtures and reporting hooks — a product's own `conftest.py` (e.g. `products/parabank/ui/conftest.py`) registers its page fixtures and its per-module run order/Feature metadata into `framework.reporting.feature_registry`, so the shared dashboard renders correctly without the framework hardcoding any product's file names.
 
+### Agent layer
+
+```
+agents/                     # multi-agent layer, additive to the suite above
+├── base_agent.py            # shared interface: BaseAgent.run(task) -> AgentResult
+├── orchestrator.py          # CLI: python -m agents.orchestrator run <role> --task "..."
+├── ui_automation_agent.py   # the one real LLM agent — drives a browser via browser-use + Claude
+├── api_execution_agent.py   # deterministic wrapper around framework.api.api_client
+├── validation_agent.py      # deterministic comparison of actual vs. expected data
+├── reporting_agent.py       # deterministic wrapper around framework.reporting
+└── logging_agent.py         # deterministic wrapper around framework.reporting.logger
+
+skills/                      # reusable capabilities agents import (never the reverse)
+constitution/                # rules every agent follows — see constitution/README.md
+```
+
+Each agent owns one responsibility instead of one agent doing everything —
+see `constitution/agent_roles.md` for the exact boundary of each. Only
+`ui_automation_agent` makes real LLM calls; the rest are deterministic
+wrappers around the framework code above, built to the same interface so
+they can become LLM-driven later without changing how they're invoked.
+
+Run an agent directly:
+```bash
+python -m agents.orchestrator run logging --task "hello"
+python -m agents.orchestrator run api_execution --task get_customer_accounts --param customer_id=12212
+```
+The UI automation agent's first concrete scenario — register a fresh
+customer, then have the agent log in and reach the Accounts Overview page
+(graduating an earlier agentic-testing prototype's login demo) — is run
+directly rather than through the orchestrator, since it needs a real
+`verify` callback:
+```bash
+python -m agents.ui_automation_agent
+```
+It additionally needs `ANTHROPIC_API_KEY` (copy `.env.example` to `.env`
+and fill it in) — it costs real API usage and its step count is capped by
+`AGENT_MAX_STEPS` (default 15, see `constitution/safety_limits.md`).
+
+This layer does not change how the deterministic suite above runs —
+`pytest` behaves exactly as documented below, with `agents/tests` added to
+`testpaths` for the agent layer's own (LLM-free) unit tests.
+
 ### Async conventions
 
 - Every function that performs I/O (an HTTP call, a Playwright action) is `async def` and awaited by its caller, down to the framework layer. Pure computed properties (e.g. `BasePage.current_url`) stay plain sync — there's nothing to await there.
